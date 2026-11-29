@@ -4,6 +4,7 @@
 //! No address needs configuring: the sender broadcasts a discovery packet on the
 //! LAN, the receiver answers, and from then on states go straight to it.
 
+mod bt;
 mod net;
 #[cfg(target_os = "linux")]
 mod pads;
@@ -22,6 +23,8 @@ pub struct Config {
     pub auth: padlink_proto::Auth,
     pub grab: bool,
     pub swap_xy: Option<bool>,
+    /// Keep Bluetooth controllers on a fixed radio schedule (see `bt`).
+    pub bt_schedule: bool,
     pub test_pattern: Option<u32>,
     pub verbose: bool,
 }
@@ -38,6 +41,9 @@ USAGE: padlink-sender [OPTIONS]
   --grab             take exclusive control of the controllers, so Batocera
                      itself does not react to them while they are streamed
   --swap-xy <on|off> force the X/Y (square/triangle) swap instead of auto-detecting
+  --no-bt-schedule   leave the Bluetooth radio's timing alone. Normally, with two
+                     or more Bluetooth controllers, each gets a fixed turn on
+                     the radio so that they do not make each other wait
   --test-pattern[=N] stream a synthetic controller that circles its left stick
                      and taps A (works on any OS, no controller needed).
                      Give each extra instance its own number N
@@ -51,6 +57,7 @@ fn parse_args() -> Result<Config, String> {
         auth: padlink_proto::Auth::none(),
         grab: false,
         swap_xy: None,
+        bt_schedule: true,
         test_pattern: None,
         verbose: false,
     };
@@ -63,6 +70,7 @@ fn parse_args() -> Result<Config, String> {
             "--target" => target_host = Some(value("--target")?),
             "--key" => cfg.auth = padlink_proto::Auth::from_passphrase(&value("--key")?),
             "--grab" => cfg.grab = true,
+            "--no-bt-schedule" => cfg.bt_schedule = false,
             "--swap-xy" => {
                 cfg.swap_xy = Some(match value("--swap-xy")?.as_str() {
                     "on" => true,

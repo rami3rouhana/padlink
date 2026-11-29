@@ -5,7 +5,7 @@
 //! on a timer and nothing is queued.
 
 use crate::net::Link;
-use crate::{Config, INFO_EVERY, KEEPALIVE};
+use crate::{bt, Config, INFO_EVERY, KEEPALIVE};
 use evdev::{AbsoluteAxisType, Device, EventType, FFEffect, FFEffectData, FFEffectKind, FFEffectType, FFReplay, Key};
 use padlink_proto::{
     btn, fnv1a64, scale_stick, scale_trigger, Name, PadInfo, PadState, BATTERY_UNKNOWN, BUS_BLUETOOTH, BUS_UNKNOWN,
@@ -60,14 +60,18 @@ struct Registry {
 
 pub fn run(cfg: &Config, link: Arc<Link>) -> ! {
     let reg = Arc::new(Mutex::new(Registry::default()));
+    let radio = bt::Pads::default();
+    if cfg.bt_schedule {
+        bt::keep(radio.clone());
+    }
     println!("watching /dev/input for controllers...");
     loop {
-        scan(cfg, &link, &reg);
+        scan(cfg, &link, &reg, &radio);
         std::thread::sleep(RESCAN_EVERY);
     }
 }
 
-fn scan(cfg: &Config, link: &Arc<Link>, reg: &Arc<Mutex<Registry>>) {
+fn scan(cfg: &Config, link: &Arc<Link>, reg: &Arc<Mutex<Registry>>, radio: &bt::Pads) {
     let present: HashSet<PathBuf> = match std::fs::read_dir("/dev/input") {
         Ok(dir) => dir
             .flatten()
@@ -115,10 +119,19 @@ fn scan(cfg: &Config, link: &Arc<Link>, reg: &Arc<Mutex<Registry>>) {
         drop(r);
 
         let (link, reg, grab, swap) = (link.clone(), reg.clone(), cfg.grab, cfg.swap_xy);
+        let radio = radio.clone();
         std::thread::spawn(move || {
             let name = dev.name().unwrap_or("controller").to_string();
             println!("[slot {slot}] + {name} ({})", path.display());
+            // A Bluetooth controller is known by its address.
+            let mac = dev.unique_name().and_then(bt::parse_mac).filter(|_| dev.input_id().bus_type().0 == 0x05);
+            if let Some(mac) = mac {
+                radio.add(mac);
+            }
             let why = stream(dev, &path, slot as u8, &link, grab, swap);
+            if let Some(mac) = mac {
+                radio.remove(mac);
+            }
             println!("[slot {slot}] - {name} ({why})");
             link.on_rumble(slot as u8, None);
             link.send_gone(slot as u8);

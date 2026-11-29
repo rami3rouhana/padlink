@@ -73,6 +73,7 @@ install time:
 | `--grab` | Batocera itself ignores the controllers while they are streamed |
 | `--key <passphrase>` | only talk to a PC started with the same key |
 | `--swap-xy on\|off` | if X/Y (square/triangle) come out swapped on an unusual pad |
+| `--no-bt-schedule` | leave the Bluetooth radio's timing alone (see [lowest latency](#getting-the-lowest-latency)) |
 | `--target <ip>` | skip discovery, for networks that block broadcast |
 | `--port <N>` | UDP port (default 9977) |
 
@@ -128,10 +129,19 @@ shown for each controller is the network part, measured continuously.
 
 | Hop | Typical | What to do |
 |---|---|---|
-| Controller → Pi over Bluetooth | 4–15 ms | Use USB or the pad's own 2.4 GHz dongle |
+| Controller → Pi over Bluetooth | 4–15 ms | Use USB or the pad's own 2.4 GHz dongle. Several pads share the radio by a fixed schedule, see below |
 | Pi → PC over Wi-Fi | 1–10 ms, spiky | Use Ethernet on the Pi; otherwise 5 GHz. Packets are DSCP-marked for the Wi-Fi voice queue. On Windows the PC's card is kept from scanning, see below |
 | Pi → PC over Ethernet | < 0.5 ms | — |
 | Game input sampling | up to one frame | — |
+
+**Several Bluetooth controllers on one radio.** Left to itself, a Bluetooth radio talks to
+one controller for about 10 ms and ignores the others meanwhile. With four DualSense pads
+on a Pi 4, an input waited 20 ms on average and up to 70 ms before the Pi even saw it. As
+soon as two or more Bluetooth controllers are streamed, the sender gives each a fixed turn
+on the radio every 10 ms instead (Bluetooth sniff mode), and keeps it that way when rumble
+or a light change knocks a controller off the schedule. The same four pads then waited
+6–8 ms on average and 10–20 ms for the slowest inputs. This needs root, which the sender
+has on Batocera; without it the controllers work as before. `--no-bt-schedule` turns it off.
 
 **Wi-Fi on the PC.** A Wi-Fi card regularly leaves its channel to look for other networks,
 and nothing gets through while it is away: on an Intel BE200 that held every packet for
