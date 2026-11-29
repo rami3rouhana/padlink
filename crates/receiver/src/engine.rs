@@ -7,6 +7,7 @@
 use crate::config::{remap, Remap, Rule};
 use crate::status::{Row, State, Status};
 use crate::vpad::{Backend, Kind, VirtualPad};
+use crate::wifi::Streaming;
 use padlink_proto::{deadzone, is_handshake, seq_newer, Auth, Packet, PadInfo, PadState, BATTERY_UNKNOWN, MAX_PACKET};
 use std::collections::HashMap;
 use std::net::{SocketAddr, UdpSocket};
@@ -186,11 +187,14 @@ pub struct Engine {
     last_rumble: Instant,
     started: Instant,
     last_stats: Instant,
+    /// Keeps the Wi-Fi card from wandering off while controllers are connected.
+    wifi: Streaming,
 }
 
 impl Engine {
     pub fn new(cfg: Config, backend: Backend, sock: UdpSocket, status: Status) -> Engine {
         sock.set_read_timeout(Some(TICK)).expect("set_read_timeout");
+        let wifi = Streaming::start(&status);
         Engine {
             cfg,
             backend,
@@ -206,6 +210,7 @@ impl Engine {
             last_rumble: Instant::now(),
             started: Instant::now(),
             last_stats: Instant::now(),
+            wifi,
         }
     }
 
@@ -517,6 +522,7 @@ impl Engine {
                 (seat.received, seat.lost, seat.stale) = (0, 0, 0);
             }
         }
+        self.wifi.want(self.seats.values().any(|s| s.away_since.is_none()));
         self.publish();
     }
 

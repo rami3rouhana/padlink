@@ -129,9 +129,17 @@ shown for each controller is the network part, measured continuously.
 | Hop | Typical | What to do |
 |---|---|---|
 | Controller → Pi over Bluetooth | 4–15 ms | Use USB or the pad's own 2.4 GHz dongle |
-| Pi → PC over Wi-Fi | 1–10 ms, spiky | Use Ethernet on the Pi; otherwise 5 GHz. Packets are DSCP-marked for the Wi-Fi voice queue |
+| Pi → PC over Wi-Fi | 1–10 ms, spiky | Use Ethernet on the Pi; otherwise 5 GHz. Packets are DSCP-marked for the Wi-Fi voice queue. On Windows the PC's card is kept from scanning, see below |
 | Pi → PC over Ethernet | < 0.5 ms | — |
 | Game input sampling | up to one frame | — |
+
+**Wi-Fi on the PC.** A Wi-Fi card regularly leaves its channel to look for other networks,
+and nothing gets through while it is away: on an Intel BE200 that held every packet for
+about 110 ms, twice a minute. While controllers are connected, the Windows receiver asks
+Windows to stop background scanning and to put the adapter in media streaming mode, which
+shrank those hold-ups to about 45 ms. Windows undoes both by itself half a minute after the
+last controller has gone, or when padlink exits. Scans that other programs start (the
+network list in the taskbar, the card maker's own utility) are not affected.
 
 ## Build
 

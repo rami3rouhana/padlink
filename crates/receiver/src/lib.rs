@@ -12,6 +12,7 @@ mod status;
 #[cfg(windows)]
 mod tray;
 mod vpad;
+mod wifi;
 
 use engine::{Config, Engine};
 use padlink_proto::{Auth, DEFAULT_PORT};
