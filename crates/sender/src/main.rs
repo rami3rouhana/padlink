@@ -5,6 +5,7 @@
 //! LAN, the receiver answers, and from then on states go straight to it.
 
 mod bt;
+mod grab;
 mod net;
 #[cfg(target_os = "linux")]
 mod pads;
@@ -38,8 +39,9 @@ USAGE: padlink-sender [OPTIONS]
   --target <IP>      look for the receiver at this address instead of
                      broadcasting (for networks that block broadcast)
   --key <passphrase> shared key; must match the receiver's --key
-  --grab             take exclusive control of the controllers, so Batocera
-                     itself does not react to them while they are streamed
+  --grab             while a PC is listening, keep the controllers from Batocera
+                     itself, so that a game on the PC does not also move through
+                     its menus. They go back to Batocera when the PC is gone
   --swap-xy <on|off> force the X/Y (square/triangle) swap instead of auto-detecting
   --no-bt-schedule   leave the Bluetooth radio's timing alone. Normally, with two
                      or more Bluetooth controllers, each gets a fixed turn on

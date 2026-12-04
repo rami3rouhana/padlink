@@ -70,7 +70,7 @@ install time:
 
 | Option | |
 |---|---|
-| `--grab` | Batocera itself ignores the controllers while they are streamed |
+| `--grab` | while a PC is listening, Batocera itself ignores the controllers, so a game on the PC does not also move through Batocera's menus. They go back to Batocera a few seconds after the PC stops listening |
 | `--key <passphrase>` | only talk to a PC started with the same key |
 | `--swap-xy on\|off` | if X/Y (square/triangle) come out swapped on an unusual pad |
 | `--no-bt-schedule` | leave the Bluetooth radio's timing alone (see [lowest latency](#getting-the-lowest-latency)) |

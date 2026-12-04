@@ -5,7 +5,7 @@
 //! on a timer and nothing is queued.
 
 use crate::net::Link;
-use crate::{bt, Config, INFO_EVERY, KEEPALIVE};
+use crate::{bt, grab, Config, INFO_EVERY, KEEPALIVE};
 use evdev::{AbsoluteAxisType, Device, EventType, FFEffect, FFEffectData, FFEffectKind, FFEffectType, FFReplay, Key};
 use padlink_proto::{
     btn, fnv1a64, scale_stick, scale_trigger, Name, PadInfo, PadState, BATTERY_UNKNOWN, BUS_BLUETOOTH, BUS_UNKNOWN,
@@ -402,11 +402,6 @@ fn stream(mut dev: Device, path: &Path, slot: u8, link: &Link, grab: bool, swap:
         Ok(r) => r,
         Err(e) => return format!("cannot read axis info: {e}"),
     };
-    if grab {
-        if let Err(e) = dev.grab() {
-            eprintln!("[slot {slot}] --grab failed: {e}");
-        }
-    }
     match Rumbler::new(&mut dev) {
         Some(mut r) => link.on_rumble(slot, Some(Box::new(move |strong, weak| r.set(strong, weak)))),
         None => link.on_rumble(slot, None),
@@ -424,8 +419,26 @@ fn stream(mut dev: Device, path: &Path, slot: u8, link: &Link, grab: bool, swap:
     let mut epoch = link.epoch();
     link.send_info(slot, info);
     link.send_state(slot, seq, level, sent);
+    let mut hold = grab::Hold::default();
+    let mut refused = false;
 
     loop {
+        // With --grab the controller is this machine's until a PC listens.
+        if grab && !refused {
+            if let Some(take) = hold.step(link.connected(), &reader.pad, Instant::now()) {
+                match if take { dev.grab() } else { dev.ungrab() } {
+                    Ok(()) => {
+                        hold.set(take);
+                        println!("[slot {slot}] {}", if take { "kept from this machine while the PC listens" } else { "back with this machine" });
+                    }
+                    Err(e) => {
+                        // Something else holds it. Asking on every input would not help.
+                        refused = true;
+                        eprintln!("[slot {slot}] --grab failed: {e}");
+                    }
+                }
+            }
+        }
         let wait = KEEPALIVE.saturating_sub(last_send.elapsed());
         let mut pfd = libc::pollfd { fd, events: libc::POLLIN, revents: 0 };
         let ready = unsafe { libc::poll(&mut pfd, 1, wait.as_millis() as libc::c_int) };

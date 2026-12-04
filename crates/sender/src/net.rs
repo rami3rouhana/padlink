@@ -150,6 +150,12 @@ impl Link {
         };
     }
 
+    /// Whether a receiver is answering right now.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    pub fn connected(&self) -> bool {
+        self.receiver.lock().unwrap().is_some()
+    }
+
     /// Changes when a receiver has just been found. Controllers watch this to
     /// introduce themselves at once instead of at their next periodic repeat.
     pub fn epoch(&self) -> u32 {
