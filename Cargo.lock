@@ -97,11 +97,11 @@ dependencies = [
 
 [[package]]
 name = "padlink-proto"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "padlink-receiver"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "evdev",
  "padlink-proto",
@@ -111,7 +111,7 @@ dependencies = [
 
 [[package]]
 name = "padlink-sender"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "evdev",
  "libc",
